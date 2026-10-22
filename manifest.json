@@ -1,0 +1,46 @@
+{
+  "name": "FOOD CALORIE — Glass Food Calorie HUD",
+  "short_name": "FOOD CALORIE",
+  "description": "Point at food with Meta Ray-Ban glasses, get instant calorie + macro estimates. 5 free scans, then $0.99/mo. Camera AI, daily tracker, history. PWA for smart glasses.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0F172A",
+  "theme_color": "#10B981",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "categories": [
+    "health",
+    "food",
+    "utilities",
+    "lifestyle"
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "screenshots": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scan Food",
+      "url": "./index.html?action=scan",
+      "description": "Open camera and scan immediately"
+    }
+  ],
+  "scope": "./"
+}

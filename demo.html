@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FOOD CALORIE — Phone Demo (no glasses required)</title>
+<meta name="description" content="Try the glass-food-calorie HUD on your phone browser. Simulated voice/gesture/temple-tap controls stand in for the glasses hardware.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#10B981;--bg:#0F172A;--surface:#1E293B;--fg:#F8FAFC;--dim:#94A3B8}
+html,body{background:#05070c;color:var(--fg);font-family:'Segoe UI',system-ui,sans-serif;min-height:100%}
+body{display:flex;flex-direction:column;align-items:center;padding:14px 10px 40px;gap:14px}
+h1{font-size:15px;color:var(--accent);text-align:center}
+.sub{font-size:11px;color:var(--dim);text-align:center;max-width:420px}
+
+/* The glasses HUD, scaled responsively to fit a phone screen instead of a fixed 600x600 */
+.hud-wrap{width:100%;max-width:460px;container-type:inline-size}
+.hud{position:relative;width:100%;aspect-ratio:1/1;background:var(--bg);border-radius:18px;
+  overflow:hidden;border:2px solid #1b2436;box-shadow:0 0 0 6px #000,0 10px 30px #000a}
+.hud video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;z-index:1}
+.hud-overlay{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column}
+.hud-top{display:flex;justify-content:space-between;padding:3.5% 4%;font-size:3.2cqw}
+.hud-top span:last-child{font-size:3.2cqw}
+#progWrap{padding:0 4%}
+#progBar{height:1.6%;min-height:5px;background:#222;border-radius:999px;overflow:hidden}
+#progFill{height:100%;width:0%;background:linear-gradient(90deg,#10B981,#00b38a);transition:width .3s}
+.hud-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 6%}
+#foodPanel{display:none;background:#000000cc;border:1px solid #10B98144;border-radius:12px;padding:4% 6%;text-align:center;width:88%}
+#foodName{font-size:5.2cqw;font-weight:700;color:var(--accent);margin-bottom:1%}
+#calBig{font-size:11cqw;font-weight:800;line-height:1}
+.unit{font-size:2.6cqw;opacity:.6;margin-bottom:2%}
+.macros{display:flex;gap:4%;justify-content:center;margin-top:2%}
+.macro{text-align:center;font-size:2.8cqw}
+.macro .val{font-size:3.4cqw;font-weight:700;display:block}
+#hint{text-align:center;font-size:3cqw;opacity:.55;padding:0 10%}
+.hud-bottom{padding:3% 4% 4%;text-align:center;font-size:2.6cqw;opacity:.6}
+#toast{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);background:#000c;
+  padding:2% 4%;border-radius:8px;font-size:3cqw;z-index:50;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:1}
+#scanBadge{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#000c;
+  border:1px solid #10B98133;padding:1% 3%;border-radius:999px;font-size:2.6cqw;z-index:20}
+
+/* Simulated-input strip (stands in for voice / gesture / temple-tap / camera) */
+.panel{width:100%;max-width:460px;background:var(--surface);border-radius:14px;padding:12px}
+.panel h2{font-size:12px;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+.samples{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.sample{flex:0 0 auto;background:#0b1220;border:1px solid #223;border-radius:10px;padding:8px 10px;
+  font-size:22px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px}
+.sample span.lbl{font-size:9px;color:var(--dim)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.in-btn{background:#0b1220;border:1px solid #223;color:var(--fg);border-radius:10px;padding:10px 6px;
+  font-size:12px;text-align:center;cursor:pointer}
+.in-btn:active{background:#10B98122}
+.row{display:flex;gap:8px;margin-top:10px}
+.row .btn{flex:1}
+.btn{background:var(--accent);color:#031b14;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer}
+.btn.secondary{background:#0b1220;color:var(--fg);border:1px solid #223}
+.note{font-size:10px;color:var(--dim);line-height:1.5;margin-top:6px}
+#historyList{max-height:160px;overflow:auto;font-size:12px;margin-top:8px}
+.hist-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #223}
+.footer-links{font-size:11px;color:var(--dim);text-align:center}
+.footer-links a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<h1>FOOD CALORIE — Phone Demo</h1>
+<p class="sub">This is the glasses HUD scaled to your phone screen. No Meta Ray-Ban Display hardware is
+needed — voice, gesture, temple-tap and camera input are all simulated below. Estimates are for general
+wellness info only, not medical advice.</p>
+
+<div class="hud-wrap">
+  <div class="hud" id="hud">
+    <video id="camVideo" autoplay playsinline muted style="display:none"></video>
+    <div class="hud-overlay">
+      <div class="hud-top">
+        <span>FOOD CALORIE</span>
+        <span id="topProgress">0 / 2000</span>
+      </div>
+      <div id="progWrap"><div id="progBar"><div id="progFill"></div></div></div>
+      <div class="hud-center">
+        <div id="foodPanel">
+          <div id="foodName">—</div>
+          <div id="calBig">—</div>
+          <div class="unit">kcal</div>
+          <div class="macros">
+            <div class="macro"><span class="val" id="pVal">—</span>PROTEIN</div>
+            <div class="macro"><span class="val" id="cVal">—</span>CARBS</div>
+            <div class="macro"><span class="val" id="fVal">—</span>FAT</div>
+          </div>
+        </div>
+        <div id="hint">Pick a sample below, or try a simulated voice / gesture / temple-tap control</div>
+      </div>
+      <div class="hud-bottom">Phone demo &middot; not medical advice</div>
+    </div>
+    <div id="scanBadge">5 free left</div>
+    <div id="toast"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Sample foods (stands in for the camera scan)</h2>
+  <div class="samples" id="sampleStrip"></div>
+</div>
+
+<div class="panel">
+  <h2>Simulated glasses controls</h2>
+  <div class="inputs">
+    <button type="button" class="in-btn" id="btnTempleTap">👆 Temple-tap (scan)</button>
+    <button type="button" class="in-btn" id="btnVoice">🎙 Voice: "scan food"</button>
+    <button type="button" class="in-btn" id="btnGesture">✋ Swipe up (history)</button>
+    <button type="button" class="in-btn" id="btnCamera">📷 Try real camera (optional)</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="logBtn">LOG MEAL</button>
+    <button class="btn secondary" id="skipBtn">SKIP</button>
+  </div>
+  <div class="row">
+    <button class="btn secondary" id="historyBtn">HISTORY</button>
+    <button class="btn secondary" id="resetBtn">RESET DAY</button>
+  </div>
+  <p class="note" id="camNote">Camera needs HTTPS or localhost on most phones. Over a plain LAN http
+    address it will fail gracefully and the demo stays in sample mode — that's expected, not a bug.</p>
+</div>
+
+<div class="panel" id="historyPanel" style="display:none">
+  <h2>Today's history</h2>
+  <div id="historyList"></div>
+  <button class="btn secondary" id="closeHistoryBtn" style="margin-top:8px;width:100%">Close</button>
+</div>
+
+<p class="footer-links">
+  <a href="index.html">Open full HUD app</a> ·
+  <a href="marketing.html">Marketing page</a> ·
+  <a href="privacy-policy.html">Privacy</a>
+</p>
+
+<script src="food-hub.js"></script>
+<script>
+var FH = window.FoodHub;
+
+var SAMPLES = [
+  {icon:'🍕', name:'Pizza', cal:285, p:12, c:36, f:10},
+  {icon:'🍎', name:'Apple', cal:95, p:0, c:25, f:0},
+  {icon:'🍔', name:'Cheeseburger', cal:310, p:17, c:30, f:14},
+  {icon:'🍣', name:'Sushi Roll', cal:180, p:8, c:28, f:4},
+  {icon:'🥗', name:'Green Salad', cal:120, p:3, c:10, f:8},
+  {icon:'🍝', name:'Pasta', cal:310, p:11, c:55, f:4},
+  {icon:'🍗', name:'Grilled Chicken', cal:165, p:31, c:0, f:4},
+  {icon:'🍩', name:'Doughnut', cal:252, p:3, c:29, f:14}
+];
+
+var STORE_KEY = 'gfc_demo_daily';
+var SCAN_KEY = 'gfc_demo_scans';
+var currentScan = null;
+function readStored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function writeStored(key, value) { try { localStorage.setItem(key, value); } catch (e) { toast('Storage unavailable; changes last for this session only'); } }
+var scanCount = Math.max(0, parseInt(readStored(SCAN_KEY), 10) || 0);
+
+function todayISO() { return FH.todayISO(); }
+function loadDaily() {
+  var saved = null;
+  try { saved = JSON.parse(readStored(STORE_KEY) || 'null'); } catch (e) {}
+  if (saved && Array.isArray(saved.meals) && !FH.shouldRollover(saved.date, todayISO())) return saved;
+  return { date: todayISO(), goal: 2000, consumed: 0, meals: [] };
+}
+var daily = loadDaily();
+
+function saveDaily() { writeStored(STORE_KEY, JSON.stringify(daily)); }
+
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function () { el.classList.remove('show'); }, 1500);
+}
+
+function ensureDay() {
+  if (FH.shouldRollover(daily.date, todayISO())) { daily = { date: todayISO(), goal: daily.goal, consumed: 0, meals: [] }; }
+}
+
+function updateProgress() {
+  ensureDay();
+  var pct = FH.progressPct(daily.consumed, daily.goal);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('topProgress').textContent = daily.consumed + ' / ' + daily.goal;
+}
+
+function updateScanBadge() {
+  document.getElementById('scanBadge').textContent = FH.freeScansLeft(scanCount) + ' free left';
+}
+
+function renderSamples() {
+  var strip = document.getElementById('sampleStrip');
+  strip.innerHTML = '';
+  SAMPLES.forEach(function (food) {
+    var el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'sample';
+    el.innerHTML = food.icon + '<span class="lbl">' + food.name + '</span>';
+    el.onclick = function () { scanFood(food); };
+    strip.appendChild(el);
+  });
+}
+
+function scanFood(food) {
+  if (FH.scanExhausted(scanCount)) {
+    toast('Free scans used — this is where the paywall screen would show');
+    return;
+  }
+  currentScan = Object.assign({}, food, { ts: Date.now() });
+  document.getElementById('foodName').textContent = food.name;
+  document.getElementById('calBig').textContent = food.cal;
+  document.getElementById('pVal').textContent = food.p + 'g';
+  document.getElementById('cVal').textContent = food.c + 'g';
+  document.getElementById('fVal').textContent = food.f + 'g';
+  document.getElementById('foodPanel').style.display = 'block';
+  document.getElementById('hint').style.display = 'none';
+  scanCount++;
+  writeStored(SCAN_KEY, scanCount);
+  updateScanBadge();
+}
+
+function randomSample() { return SAMPLES[Math.floor(Math.random() * SAMPLES.length)]; }
+
+function logMeal() {
+  ensureDay();
+  if (!currentScan) { toast('Scan a food first'); return; }
+  daily = FH.trackMeal(daily, currentScan);
+  saveDaily();
+  updateProgress();
+  renderHistory();
+  toast('Meal logged');
+  clearScanView();
+}
+function skipMeal() { clearScanView(); }
+function clearScanView() {
+  currentScan = null;
+  document.getElementById('foodPanel').style.display = 'none';
+  document.getElementById('hint').style.display = 'block';
+}
+
+function renderHistory() {
+  ensureDay();
+  var list = document.getElementById('historyList');
+  list.innerHTML = '';
+  if (!daily.meals.length) {
+    list.innerHTML = '<div style="opacity:.5;padding:10px 0">No meals logged yet today.</div>';
+    return;
+  }
+  daily.meals.slice().reverse().forEach(function (m) {
+    var row = document.createElement('div');
+    row.className = 'hist-row';
+    row.textContent = m.name + ' — ' + m.cal + ' kcal';
+    list.appendChild(row);
+  });
+}
+
+// --- Simulated glasses controls ---
+document.getElementById('btnTempleTap').onclick = function () {
+  toast('Temple-tap detected (simulated)');
+  scanFood(randomSample());
+};
+document.getElementById('btnVoice').onclick = function () {
+  toast('Voice: "scan food" (simulated)');
+  scanFood(randomSample());
+};
+document.getElementById('btnGesture').onclick = function () {
+  toast('Swipe-up gesture (simulated)');
+  renderHistory();
+  document.getElementById('historyPanel').style.display = 'block';
+};
+document.getElementById('historyBtn').onclick = function () {
+  renderHistory();
+  document.getElementById('historyPanel').style.display = 'block';
+};
+document.getElementById('closeHistoryBtn').onclick = function () {
+  document.getElementById('historyPanel').style.display = 'none';
+};
+document.getElementById('resetBtn').onclick = function () {
+  daily = { date: todayISO(), goal: 2000, consumed: 0, meals: [] };
+  saveDaily();
+  scanCount = 0;
+  writeStored(SCAN_KEY, scanCount);
+  updateScanBadge();
+  updateProgress();
+  renderHistory();
+  clearScanView();
+  toast('Day reset');
+};
+document.getElementById('logBtn').onclick = logMeal;
+document.getElementById('skipBtn').onclick = skipMeal;
+
+// Optional real camera — graceful fallback if denied, unsupported, or served over plain http.
+document.getElementById('btnCamera').onclick = function () {
+  var video = document.getElementById('camVideo');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast('Camera API unavailable — staying in sample mode');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
+    .then(function (stream) {
+      video.srcObject = stream;
+      video.style.display = 'block';
+      toast('Camera on — tap a sample below to log what you see');
+    })
+    .catch(function () {
+      toast('Camera unavailable here (needs HTTPS/localhost) — sample mode still works');
+    });
+};
+
+renderSamples();
+updateProgress();
+updateScanBadge();
+</script>
+</body>
+</html>

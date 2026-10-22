@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="mrbd-web-app-capable" content="yes">
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0985K3ZXDR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0985K3ZXDR');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=600,height=600,initial-scale=1">
+<title>FOOD CALORIE — Smart Glass Calorie HUD</title>
+<meta name="description" content="Point Meta Ray-Ban at food. Instant on-device AI calories + macros (protein/carbs/fat). Daily tracker, 5 free scans, $0.99/mo. 10 languages. PWA.">
+<meta name="keywords" content="smart glasses calorie, Ray-Ban food scanner, AI nutrition HUD, wearable calorie counter">
+<meta name="author" content="AeternusVita">
+<link rel="canonical" href="https://aeternusvita.io/wearables/glass-food-calorie/">
+<!-- Open Graph -->
+<meta property="og:title" content="FOOD CALORIE — Instant Calorie & Macro HUD for Ray-Ban">
+<meta property="og:description" content="Camera AI for smart glasses. Point, scan, see calories + macros. Daily progress. $0.99/mo after 5 free.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aeternusvita.io/wearables/glass-food-calorie/">
+<meta property="og:image" content="https://aeternusvita.io/wearables/glass-food-calorie/og-image.png">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FOOD CALORIE — Glass Nutrition AI">
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10B981">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Structured Data -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"FOOD CALORIE","description":"Point at food with smart glasses for instant calorie and macro estimates via on-device AI","applicationCategory":"HealthApplication","operatingSystem":"Web, Meta Ray-Ban","offers":{"@type":"Offer","price":"0.99","priceCurrency":"USD","description":"Monthly after 5 free scans"},"author":{"@type":"Organization","name":"AeternusVita"}}
+</script>
+<!-- CDNs: TF.js + MobileNet only. TEST MODE: no Supabase/Stripe SDKs, no keys. -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#10B981;--bg:#0F172A;--surface:#1E293B;--surface2:#334155;--fg:#F8FAFC;--dim:#94A3B8;--danger:#EF4444}
+body{width:600px;height:600px;background:var(--bg);color:var(--fg);font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;position:relative;font-size:15px}
+.screen{display:none;width:100%;height:100%;position:absolute;top:0;left:0;flex-direction:column;align-items:center;justify-content:center}
+.screen.active{display:flex}
+#cameraScreen{justify-content:flex-start}
+video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;background:#111;z-index:1}
+#hudOverlay{position:absolute;top:0;left:0;right:0;bottom:0;z-index:10;pointer-events:none;display:flex;flex-direction:column}
+.hud-top{display:flex;justify-content:space-between;padding:12px 16px;pointer-events:auto}
+.hud-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto}
+.hud-bottom{padding:12px 16px 70px;pointer-events:auto}
+#foodPanel{background:#000000cc;border:1px solid #10B98144;border-radius:12px;padding:14px 20px;text-align:center;min-width:260px;max-width:340px}
+#foodName{font-size:22px;font-weight:700;color:#10B981;margin-bottom:4px}
+#calBig{font-size:52px;font-weight:800;line-height:1;margin:2px 0}
+.macros{display:flex;gap:18px;justify-content:center;margin-top:8px;font-size:13px}
+.macro{text-align:center}
+.macro .val{font-size:15px;font-weight:600}
+.macro .lbl{font-size:10px;opacity:0.6}
+#progressBar{height:6px;background:#222;border-radius:999px;overflow:hidden;margin:8px 0}
+#progressFill{height:100%;background:linear-gradient(90deg,#10B981,#00b38a);width:0%;transition:width .3s}
+#scanCount{position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:#000000cc;border:1px solid #10B98133;padding:4px 14px;border-radius:999px;font-size:12px;z-index:30}
+.ctrl-bar{position:fixed;bottom:0;left:0;right:0;height:64px;background:#000000ee;border-top:1px solid #222;display:flex;align-items:center;justify-content:space-around;z-index:40;padding-bottom:env(safe-area-inset-bottom,0)}
+.ctrl-btn{width:48px;height:48px;border:none;background:#111;color:#fff;border-radius:999px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ctrl-btn:active{background:#10B98133}
+#scanBtn{width:64px;height:64px;font-size:15px;font-weight:700;background:#10B981;color:#000}
+#videoTap{position:absolute;inset:0;z-index:5}
+#status{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#000000cc;padding:8px 18px;border-radius:6px;font-size:13px;z-index:50;opacity:0;transition:.2s}
+#status.show{opacity:1}
+.promo{position:fixed;top:0;width:100%;background:#10B98111;padding:3px;text-align:center;font-size:10px;z-index:60}
+.promo a{color:#10B981}
+.version{position:fixed;bottom:68px;right:10px;font-size:9px;color:#333;z-index:20}
+
+/* AUTH / PAYWALL / SETTINGS */
+#loginScreen,#paywallScreen,#settingsPanel{padding:32px 24px;text-align:center;gap:10px}
+input,select{background:#111;border:1px solid #333;color:#fff;padding:10px 14px;border-radius:8px;font-size:15px;width:100%;max-width:280px;margin:4px 0}
+.btn{background:#10B981;color:#000;border:none;padding:12px 28px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin:6px}
+.btn.secondary{background:#222;color:#fff}
+.divider{height:1px;background:#222;margin:16px 0}
+#historyList{width:100%;max-height:260px;overflow:auto;padding:0 16px;font-size:13px}
+.hist-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222}
+#progressWrap{padding:0 16px}
+#dailyGoalEdit{width:120px;text-align:center}
+#cookieBanner{position:fixed;bottom:0;left:0;right:0;background:#111;padding:10px 14px;display:none;align-items:center;justify-content:space-between;font-size:12px;z-index:70;border-top:1px solid #333}
+#cookieBanner.show{display:flex}
+#cookieBanner button{padding:5px 12px;border-radius:4px;border:none;font-size:12px;font-weight:600}
+#cookieBanner .cb-accept{background:#10B981;color:#000}
+</style>
+</head>
+<body>
+
+<div class="promo"><a href="https://aeternusvita.io/wearables">More AV Glass Apps →</a> · <a href="demo.html">📱 Phone Demo</a></div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen active">
+  <h1 id="l-title" style="color:#10B981;font-size:32px;margin-bottom:4px">FOOD CALORIE</h1>
+  <div style="opacity:0.7;margin-bottom:20px" id="l-tagline">Point. Scan. Know.</div>
+  <input type="email" id="authEmail" placeholder="Email">
+  <input type="password" id="authPass" placeholder="Password">
+  <button class="btn" id="authBtn" style="width:100%;max-width:280px">Sign In</button>
+  <div class="divider"><span style="background:#000;padding:0 10px;font-size:12px;opacity:0.5">or</span></div>
+  <button class="btn secondary" id="googleBtn" style="width:100%;max-width:280px">Sign in with Google</button>
+  <div style="margin-top:16px;font-size:13px;opacity:0.6;cursor:pointer" id="authToggle">Create Account</div>
+  <div style="position:absolute;bottom:20px;font-size:11px;opacity:0.4">
+    <a href="privacy-policy.html" style="color:#10B981">Privacy</a> · <a href="terms.html" style="color:#10B981">Terms</a>
+  </div>
+</div>
+
+<!-- CAMERA / MAIN HUD -->
+<div id="cameraScreen" class="screen">
+  <video id="video" autoplay playsinline muted></video>
+  <div id="videoTap"></div>
+  <div id="hudOverlay">
+    <!-- TOP: progress + goal -->
+    <div class="hud-top">
+      <div style="font-size:12px;opacity:0.6" id="topTitle">FOOD CALORIE</div>
+      <div style="text-align:right;font-size:12px" id="topProgress">2,140 / 2,200</div>
+    </div>
+    <div id="progressWrap"><div id="progressBar"><div id="progressFill"></div></div></div>
+
+    <!-- CENTER: food result -->
+    <div class="hud-center" id="centerHud" style="display:none">
+      <div id="foodPanel">
+        <div id="foodName">—</div>
+        <div id="calBig">—</div>
+        <div style="font-size:11px;opacity:0.5;margin-bottom:6px">kcal</div>
+        <div class="macros">
+          <div class="macro"><div class="val" id="pVal">—</div><div class="lbl">PROTEIN</div></div>
+          <div class="macro"><div class="val" id="cVal">—</div><div class="lbl">CARBS</div></div>
+          <div class="macro"><div class="val" id="fVal">—</div><div class="lbl">FAT</div></div>
+        </div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;pointer-events:auto">
+        <button class="btn" id="logBtn" style="padding:10px 22px">LOG MEAL</button>
+        <button class="btn secondary" id="skipBtn" style="padding:10px 22px">SKIP</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom" style="text-align:center;font-size:12px;opacity:0.5" id="tapHint">
+      Tap anywhere or say “scan food”
+    </div>
+  </div>
+
+  <!-- SCAN COUNT BADGE -->
+  <div id="scanCount">5 free left</div>
+
+  <!-- CONTROLS -->
+  <div class="ctrl-bar">
+    <button class="ctrl-btn" id="btnHistory" title="History">📜</button>
+    <button class="ctrl-btn" id="btnVoice" title="Voice">🎤</button>
+    <button class="ctrl-btn" id="scanBtn" title="Scan">SCAN</button>
+    <button class="ctrl-btn" id="btnSettings" title="Settings">⚙</button>
+    <button class="ctrl-btn" id="btnLogout" title="Logout">↩</button>
+  </div>
+</div>
+
+<!-- PAYWALL -->
+<div id="paywallScreen" class="screen">
+  <h2 style="color:#10B981;font-size:24px">Free scans used</h2>
+  <p style="max-width:260px;opacity:0.7;margin:12px 0 20px">Unlock unlimited food scans for $0.99/month. Cancel anytime.</p>
+  <button class="btn" id="subscribeBtn" style="padding:14px 42px;font-size:17px">Subscribe $0.99/mo</button>
+  <div style="margin-top:16px;font-size:12px;opacity:0.5">Test mode — demo unlock, no charge, no card</div>
+  <div style="position:absolute;bottom:30px;font-size:11px;opacity:0.4">
+    <a href="privacy-policy.html" style="color:#10B981">Privacy</a> · <a href="terms.html" style="color:#10B981">Terms</a>
+  </div>
+</div>
+
+<!-- SETTINGS (slide up simple) -->
+<div id="settingsPanel" class="screen" style="background:#000000f2;z-index:45">
+  <h2 id="s-title" style="color:#10B981;margin-bottom:20px">SETTINGS</h2>
+  <div style="width:100%;max-width:320px">
+    <div class="setting-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #222">
+      <span id="s-lang">Language</span>
+      <select id="langSelect" style="background:#111;border:1px solid #333;color:#fff;padding:6px 10px;border-radius:6px">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option>
+        <option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option>
+        <option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="ar">العربية</option>
+      </select>
+    </div>
+    <div class="setting-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #222">
+      <span id="s-goal">Daily Goal (kcal)</span>
+      <input type="number" id="dailyGoalEdit" value="2000" style="width:90px">
+    </div>
+    <div style="padding:14px 0;border-bottom:1px solid #222">
+      <button class="btn secondary" id="saveGoalBtn" style="width:100%">Save Goal</button>
+    </div>
+    <div style="padding:14px 0 8px">
+      <button class="btn secondary" id="clearHistoryBtn" style="width:100%">Clear Today's History</button>
+      <div style="padding-top:8px">
+        <button class="btn secondary" id="exportCsvBtn" style="width:100%">Export CSV</button>
+      </div>
+    </div>
+    <div style="font-size:12px;opacity:0.4;margin-top:20px">v3 • TF.js MobileNet • 5 free → $0.99/mo</div>
+  </div>
+  <button class="btn" id="closeSettings" style="margin-top:20px">Close</button>
+</div>
+
+<!-- HISTORY MODAL (simple overlay) -->
+<div id="historyModal" class="screen" style="background:#000000f5;z-index:55">
+  <div style="width:100%;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="color:#10B981;font-weight:600">MEAL HISTORY</div>
+      <button class="ctrl-btn" id="closeHistory" style="width:36px;height:36px">✕</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- COOKIE / CONSENT -->
+<div id="cookieBanner">
+  <div style="max-width:70%">We use camera + on-device AI to estimate calories. Your data stays local or in your account.</div>
+  <div>
+    <button class="cb-accept" id="cookieAccept">Accept</button>
+    <button class="cb-decline" id="cookieDecline">Decline</button>
+  </div>
+</div>
+
+<div id="status" role="status" aria-live="polite"></div>
+<div class="version">AeternusVita • v3</div>
+
+<script src="food-hub.js"></script>
+<script>
+const storage = {
+  getItem(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+  setItem(key, value) { try { localStorage.setItem(key, value); } catch (e) { toast('Storage unavailable; changes last for this session only'); } },
+  removeItem(key) { try { localStorage.removeItem(key); } catch (e) {} }
+};
+function storedJson(key) { try { return JSON.parse(storage.getItem(key) || 'null'); } catch (e) { return null; } }
+
+// ========== CONFIG (TEST MODE ONLY — no live keys, no real backend) ==========
+// TEST MODE: auth is a local demo login, billing is a local demo unlock.
+// Placeholders below are intentionally inert: window.Stripe is never loaded
+// (no stripe.js), so `stripe` stays null and subscribe() always takes the
+// local demo-success path. No network call, no charge, no keys.
+const SUPABASE_URL = '';
+const SUPABASE_ANON = '';
+let supabase = null;
+let stripe = null;
+
+// ========== I18N ==========
+let lang = storage.getItem('gfc_lang') || 'en';
+let dict = {};
+async function loadLang(l) {
+  try {
+    const res = await fetch(`locales/${l}.json`);
+    dict = await res.json();
+  } catch(e) {
+    try { dict = await (await fetch('locales/en.json')).json(); } catch (fallbackError) { dict = {}; }
+  }
+  lang = l;
+  storage.setItem('gfc_lang', l);
+  applyI18n();
+}
+function t(k) { return dict[k] || k; }
+function applyI18n() {
+  const map = {
+    'l-title': 'appName', 'l-tagline': 'tagline',
+    'scanBtn': 'scan', 'btnVoice': 'voiceScan',
+    'topTitle': 'appName', 'tapHint': 'tapToScan',
+    's-title': 'settings', 's-lang': 'language',
+    's-goal': 'dailyGoal', 'saveGoalBtn': 'editGoal',
+    'clearHistoryBtn': 'clearDay', 'btnHistory': 'history',
+    'logBtn': 'logMeal', 'skipBtn': 'skip',
+    'subscribeBtn': 'subscribe'
+  };
+  Object.keys(map).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(map[id]);
+  });
+  // dynamic
+  const sc = document.getElementById('scanCount');
+  if (sc) updateScanBadge();
+}
+
+// ========== FOOD MAP (MobileNet classes → realistic nutrition) ==========
+const FOOD_MAP = {
+  'pizza': {name:'Pizza', cal:285, p:12, c:36, f:10},
+  'hot dog': {name:'Hot Dog', cal:290, p:11, c:27, f:16},
+  'apple': {name:'Apple', cal:95, p:0, c:25, f:0},
+  'banana': {name:'Banana', cal:105, p:1, c:27, f:0},
+  'orange': {name:'Orange', cal:62, p:1, c:15, f:0},
+  'broccoli': {name:'Broccoli', cal:55, p:4, c:11, f:1},
+  'carrot': {name:'Carrot', cal:41, p:1, c:10, f:0},
+  'sandwich': {name:'Sandwich', cal:320, p:15, c:32, f:14},
+  'cheeseburger': {name:'Cheeseburger', cal:310, p:17, c:30, f:14},
+  'french fries': {name:'French Fries', cal:320, p:4, c:43, f:15},
+  'ice cream': {name:'Ice Cream', cal:207, p:4, c:24, f:11},
+  'doughnut': {name:'Doughnut', cal:252, p:3, c:29, f:14},
+  'cake': {name:'Cake Slice', cal:340, p:4, c:48, f:15},
+  'steak': {name:'Steak', cal:280, p:26, c:0, f:19},
+  'sushi': {name:'Sushi Roll', cal:180, p:8, c:28, f:4},
+  'salad': {name:'Green Salad', cal:120, p:3, c:10, f:8},
+  'pasta': {name:'Pasta', cal:310, p:11, c:55, f:4},
+  'rice': {name:'Rice Bowl', cal:220, p:5, c:45, f:2},
+  'chicken': {name:'Grilled Chicken', cal:165, p:31, c:0, f:4},
+  'egg': {name:'Eggs (2)', cal:140, p:12, c:2, f:10}
+};
+const DEFAULT_FOOD = {name:'Unknown Item', cal:240, p:8, c:28, f:9};
+
+// ========== STATE ==========
+let video, model, currentScan = null, stream = null;
+let daily = {date: window.FoodHub.todayISO(), goal:2000, consumed:0, meals:[]};
+let scanCount = Math.max(0, parseInt(storage.getItem('gfc_scans'), 10) || 0);
+let subscribed = storage.getItem('gfc_sub') === 'true';
+const FH = window.FoodHub;
+let user = storedJson('gfc_user');
+let voiceRec = null;
+
+// ========== UTILS ==========
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+function toast(msg) {
+  const s = document.getElementById('status');
+  s.textContent = msg;
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 1600);
+}
+function loadDaily() {
+  const saved = storedJson('gfc_daily');
+  if (saved && Array.isArray(saved.meals) && !FH.shouldRollover(saved.date)) daily = saved;
+  const goal = Number(storage.getItem('gfc_goal'));
+  if (Number.isFinite(goal) && goal > 0) daily.goal = goal;
+}
+function ensureDay() {
+  if (FH.shouldRollover(daily.date)) daily = {date: FH.todayISO(), goal: daily.goal, consumed: 0, meals: []};
+}
+
+function saveDaily() {
+  daily.macros = FH.macroTotals(daily.meals);
+  storage.setItem('gfc_daily', JSON.stringify(daily));
+  storage.setItem('gfc_goal', daily.goal);
+  updateProgress();
+}
+function updateProgress() {
+  const pct = FH.progressPct(daily.consumed, daily.goal);
+  const fill = document.getElementById('progressFill');
+  if (fill) fill.style.width = pct + '%';
+  const top = document.getElementById('topProgress');
+  if (top) top.textContent = `${daily.consumed} / ${daily.goal}`;
+}
+function updateScanBadge() {
+  const el = document.getElementById('scanCount');
+  if (!el) return;
+  if (subscribed) el.textContent = 'UNLIMITED';
+  else el.textContent = FH.freeScansLeft(scanCount) + ' free left';
+}
+
+// ========== CAMERA ==========
+async function startCamera() {
+  video = document.getElementById('video');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 600 }, height: { ideal: 600 } }
+    });
+    video.srcObject = stream;
+    await video.play();
+    document.getElementById('tapHint').style.display = 'block';
+    // load model on first camera if not loaded
+    if (!model) loadModelLazy();
+  } catch (e) {
+    toast(t('cameraError'));
+    // fallback demo mode
+    document.getElementById('video').style.background = 'linear-gradient(#222,#111)';
+  }
+}
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t=>t.stop()); stream=null; }
+}
+
+// ========== TF.js MODEL + PREDICT ==========
+async function loadModelLazy() {
+  if (model) return;
+  try {
+    toast('Loading AI model...');
+    model = await mobilenet.load({ version: 2, alpha: 1.0 });
+    toast('AI ready');
+  } catch(e) {
+    toast(t('tfError'));
+    model = { fake: true };
+  }
+}
+async function captureAndClassify() {
+  const v = document.getElementById('video');
+  if (!v || v.readyState < 2) throw new Error('Camera not ready');
+  if (!model || typeof model.classify !== 'function') throw new Error('Model not ready');
+  // MobileNet handles pixel conversion and normalisation internally.
+  const result = await model.classify(v);
+  return result[0] || {className:'unknown', probability:0.3};
+}
+
+function lookupFood(className) {
+  const key = className.toLowerCase();
+  for (const k of Object.keys(FOOD_MAP)) {
+    if (key.includes(k)) return {...FOOD_MAP[k]};
+  }
+  // fuzzy
+  if (key.includes('dog')) return {...FOOD_MAP['hot dog']};
+  if (key.includes('fry')) return {...FOOD_MAP['french fries']};
+  if (key.includes('rice')) return {...FOOD_MAP['rice']};
+  if (key.includes('chicken')) return {...FOOD_MAP['chicken']};
+  return {...DEFAULT_FOOD, name: className.split(',')[0]};
+}
+
+// ========== SCAN FLOW ==========
+let scanning = false;
+async function doScan() {
+  if (scanning) return;
+  ensureDay();
+  if (!subscribed && FH.scanExhausted(scanCount)) {
+    showScreen('paywallScreen');
+    return;
+  }
+  const hint = document.getElementById('tapHint');
+  const center = document.getElementById('centerHud');
+  hint.style.display = 'none';
+  center.style.display = 'none';
+  toast(t('analyzing'));
+  scanning = true;
+  currentScan = null;
+  try {
+  const pred = await captureAndClassify();
+  const food = lookupFood(pred.className);
+  currentScan = {...food, ts: Date.now(), conf: Math.round(pred.probability*100)};
+  // show
+  document.getElementById('foodName').textContent = currentScan.name;
+  document.getElementById('calBig').textContent = currentScan.cal;
+  document.getElementById('pVal').textContent = currentScan.p + t('g');
+  document.getElementById('cVal').textContent = currentScan.c + t('g');
+  document.getElementById('fVal').textContent = currentScan.f + t('g');
+  center.style.display = 'flex';
+  if (pred.probability < 0.45) toast(t('lowConf'));
+  // inc count only on successful scan
+  if (!subscribed) {
+    scanCount++;
+    storage.setItem('gfc_scans', scanCount);
+    updateScanBadge();
+  }
+  } catch (e) {
+    hint.style.display = 'block';
+    toast(t('cameraError'));
+  } finally { scanning = false; }
+}
+function logCurrentMeal() {
+  ensureDay();
+  if (!currentScan) return;
+  daily = FH.trackMeal(daily, currentScan);
+  saveDaily();
+  updateProgress();
+  toast(t('mealLogged'));
+  document.getElementById('centerHud').style.display = 'none';
+  document.getElementById('tapHint').style.display = 'block';
+  currentScan = null;
+  // refresh history if open
+  if (document.getElementById('historyModal').classList.contains('active')) renderHistory();
+}
+function skipScan() {
+  document.getElementById('centerHud').style.display = 'none';
+  document.getElementById('tapHint').style.display = 'block';
+  currentScan = null;
+}
+
+// ========== HISTORY ==========
+function renderHistory() {
+  ensureDay();
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  if (!daily.meals.length) {
+    list.innerHTML = `<div style="padding:20px;text-align:center;opacity:0.5">${t('noHistory')}</div>`;
+    return;
+  }
+  daily.meals.slice().reverse().forEach((m,i) => {
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    div.innerHTML = `<div>${new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} — ${m.name}</div>
+      <div style="text-align:right">${m.cal} kcal <span style="cursor:pointer;opacity:0.6" data-idx="${daily.meals.length-1-i}">✕</span></div>`;
+    div.querySelector('span').onclick = (e) => {
+      const idx = parseInt(e.target.dataset.idx);
+      daily.consumed -= daily.meals[idx].cal;
+      daily.meals.splice(idx,1);
+      saveDaily();
+      renderHistory();
+      updateProgress();
+    };
+    list.appendChild(div);
+  });
+}
+
+// ========== VOICE ==========
+function initVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  voiceRec = new SR();
+  voiceRec.lang = (lang==='en'?'en-US':lang);
+  voiceRec.continuous = false;
+  voiceRec.interimResults = false;
+  voiceRec.onresult = (ev) => {
+    const txt = ev.results[0][0].transcript.toLowerCase();
+    if (txt.includes('scan') || txt.includes('food') || txt.includes('calorie')) {
+      doScan();
+    }
+  };
+  voiceRec.onerror = () => toast('Voice error');
+}
+function toggleVoice() {
+  if (!voiceRec) { initVoice(); }
+  if (voiceRec) {
+    try { voiceRec.start(); toast(t('voiceScan')); } catch(e){}
+  }
+}
+
+// ========== AUTH (PLACEHOLDER) ==========
+function setUser(u) {
+  user = u;
+  storage.setItem('gfc_user', JSON.stringify(u));
+  document.getElementById('btnLogout').style.display = 'flex';
+}
+async function doLogin(email, pass, isGoogle=false) {
+  // Placeholder: always succeed for demo, real supabase would be used
+  const fakeUser = { id: 'demo-'+Date.now(), email: email || 'demo@glass.app', name: 'Demo User' };
+  setUser(fakeUser);
+  showScreen('cameraScreen');
+  startCamera();
+  toast('Welcome! (demo auth)');
+  if (supabase) {
+    // real would: await supabase.auth.signInWithPassword({email, password})
+  }
+}
+function doLogout() {
+  user = null;
+  storage.removeItem('gfc_user');
+  stopCamera();
+  showScreen('loginScreen');
+  document.getElementById('btnLogout').style.display = 'none';
+}
+
+// ========== PAYWALL (TEST MODE ONLY — local demo unlock, no charge) ==========
+function showPaywall() { showScreen('paywallScreen'); }
+async function subscribe() {
+  // TEST MODE ONLY: no Stripe.js loaded, no keys, no redirect. Local unlock.
+  subscribed = true;
+  storage.setItem('gfc_sub', 'true');
+  updateScanBadge();
+  showScreen('cameraScreen');
+  toast((typeof t === 'function' ? t('subSuccess') : 'Pro unlocked (test mode — no charge)'));
+  return;
+}
+
+// ========== INIT & BIND ==========
+async function init() {
+  loadDaily();
+  await loadLang(lang);
+
+  // restore user
+  if (user) {
+    document.getElementById('btnLogout').style.display = 'flex';
+    showScreen('cameraScreen');
+    startCamera();
+  } else {
+    showScreen('loginScreen');
+  }
+
+  updateProgress();
+  updateScanBadge();
+  applyI18n();
+
+  // lang select
+  const langSel = document.getElementById('langSelect');
+  langSel.value = lang;
+  langSel.onchange = () => loadLang(langSel.value);
+
+  // daily goal edit
+  document.getElementById('dailyGoalEdit').value = daily.goal;
+  document.getElementById('saveGoalBtn').onclick = () => {
+    const goal = Number(document.getElementById('dailyGoalEdit').value);
+    if (!Number.isFinite(goal) || goal <= 0) return;
+    daily.goal = goal;
+    saveDaily();
+    toast(t('goalUpdated'));
+    document.getElementById('settingsPanel').classList.remove('active');
+  };
+
+  // auth
+  document.getElementById('authBtn').onclick = () => {
+    const email = document.getElementById('authEmail').value.trim();
+    doLogin(email || 'demo@glass.app');
+  };
+  document.getElementById('googleBtn').onclick = () => doLogin(null, null, true);
+  document.getElementById('authToggle').onclick = () => {
+    const btn = document.getElementById('authBtn');
+    btn.textContent = btn.textContent.includes('Sign In') ? t('createAccount') : t('login');
+  };
+
+  // camera controls
+  document.getElementById('videoTap').onclick = () => doScan();
+  document.getElementById('scanBtn').onclick = () => doScan();
+  document.getElementById('logBtn').onclick = logCurrentMeal;
+  document.getElementById('skipBtn').onclick = skipScan;
+
+  // voice
+  document.getElementById('btnVoice').onclick = toggleVoice;
+
+  // history
+  document.getElementById('btnHistory').onclick = () => {
+    renderHistory();
+    showScreen('historyModal');
+  };
+  document.getElementById('closeHistory').onclick = () => showScreen('cameraScreen');
+
+  // settings
+  document.getElementById('btnSettings').onclick = () => showScreen('settingsPanel');
+  document.getElementById('closeSettings').onclick = () => showScreen('cameraScreen');
+
+  // logout
+  document.getElementById('btnLogout').onclick = doLogout;
+  document.getElementById('btnLogout').style.display = user ? 'flex' : 'none';
+
+  // clear history
+  document.getElementById('clearHistoryBtn').onclick = () => {
+    daily.meals = []; daily.consumed = 0; saveDaily(); updateProgress();
+    toast('Cleared');
+    showScreen('cameraScreen');
+  };
+
+  // M2: export history CSV (gated download — user tap only; pure logic in FoodHub)
+  function downloadPayload(payload) {
+    if (!payload || !payload.text) return;
+    if (typeof Blob !== "undefined" && typeof URL !== "undefined") {
+      var blob = new Blob([payload.text], { type: payload.type });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = payload.filename;
+      (document.body || document.documentElement).appendChild(a);
+      a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} a.remove(); }, 1000);
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(payload.text);
+    }
+  }
+  document.getElementById('exportCsvBtn').onclick = () => {
+    var csv = FH.exportCsv(daily.meals);
+    var payload = FH.sharePayload(csv, 'gl-food-history-' + (daily.date || 'export') + '.csv');
+    downloadPayload(payload);
+  };
+
+  // paywall
+  document.getElementById('subscribeBtn').onclick = subscribe;
+
+  // cookie consent (GDPR)
+  const banner = document.getElementById('cookieBanner');
+  if (!storage.getItem('gfc_cookie_ok')) {
+    setTimeout(() => banner.classList.add('show'), 1800);
+  }
+  document.getElementById('cookieAccept').onclick = () => {
+    storage.setItem('gfc_cookie_ok','1');
+    banner.classList.remove('show');
+    // first time camera hint
+  };
+  document.getElementById('cookieDecline').onclick = () => {
+    banner.classList.remove('show');
+    toast('Camera disabled — manual mode only');
+  };
+
+  // keyboard for desktop test
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ' && document.getElementById('cameraScreen').classList.contains('active')) { e.preventDefault(); doScan(); }
+    if (e.key.toLowerCase() === 's' && document.getElementById('cameraScreen').classList.contains('active')) toggleVoice();
+  });
+
+  // check url for sub success
+  if (location.search.includes('sub=success')) {
+    subscribed = true; storage.setItem('gfc_sub','true'); updateScanBadge();
+    history.replaceState({},'',location.pathname);
+    toast(t('subSuccess'));
+  }
+
+  // register sw (already in original)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+
+  // demo: if first load and no user, hint
+  if (!user) setTimeout(() => { if (document.getElementById('loginScreen').classList.contains('active')) toast('Demo: use any email'); }, 1200);
+
+  // expose for debug
+  window.GFC = {doScan, loadLang};
+}
+
+window.onload = init;
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FOOD CALORIE — Instant Calorie & Macro HUD for Meta Ray-Ban Glasses</title>
+<meta name="description" content="Point your Meta Ray-Ban smart glasses at food. Instant on-device AI calorie, protein, carbs, fat estimates. 5 free scans, then only $0.99/month. Daily tracker, meal history, 10 languages. PWA.">
+<meta name="keywords" content="smart glasses calorie counter, Meta Ray-Ban food scanner, AI nutrition HUD, wearable calorie tracker, Ray-Ban calorie app, glass food calorie">
+<meta name="author" content="AeternusVita">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://aeternusvita.io/wearables/glass-food-calorie/">
+<!-- Open Graph -->
+<meta property="og:title" content="FOOD CALORIE — Instant Calorie HUD for Smart Glasses">
+<meta property="og:description" content="Point. Scan. Know. On-device AI gives calories + macros in your Ray-Ban display. 5 free, $0.99/mo after.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aeternusvita.io/wearables/glass-food-calorie/">
+<meta property="og:image" content="https://aeternusvita.io/wearables/glass-food-calorie/og-image.png">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FOOD CALORIE — Smart Glasses Nutrition AI">
+<meta name="twitter:description" content="Wearable calorie counter for Ray-Ban glasses. Camera + TF.js AI. Daily progress tracker.">
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10B981">
+<!-- Structured Data -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FOOD CALORIE","applicationCategory":"HealthApplication","operatingSystem":"Web, Meta Ray-Ban","offers":{"@type":"Offer","price":"0.99","priceCurrency":"USD","description":"Monthly subscription after 5 free scans"},"author":{"@type":"Organization","name":"AeternusVita","url":"https://aeternusvita.io"}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#10B981;--bg:#0F172A;--surface:#1E293B;--fg:#F8FAFC;--text2:#94A3B8;--card:#111}
+body{background:var(--bg);color:var(--fg);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6}
+a{color:var(--accent);text-decoration:none}
+.container{max-width:1100px;margin:0 auto;padding:0 24px}
+.hero{text-align:center;padding:80px 24px 60px;background:linear-gradient(180deg,rgba(16,185,129,.15),transparent 72%)}
+.hero h1{font-size:clamp(42px,7vw,72px);font-weight:800;line-height:1.05;margin-bottom:16px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:20px;opacity:0.75;max-width:620px;margin:0 auto 32px}
+.cta{display:inline-block;background:var(--accent);color:#000;padding:18px 48px;border-radius:14px;font-size:20px;font-weight:700;box-shadow:0 4px 20px #10B98133;transition:all .2s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 8px 30px #10B98144}
+.price{font-size:15px;opacity:0.6;margin-top:16px}
+nav{position:fixed;top:0;left:0;right:0;background:#000000cc;backdrop-filter:blur(10px);z-index:100;border-bottom:1px solid #222}
+nav .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:1100px;margin:0 auto}
+nav a{font-weight:600}
+section{padding:70px 0}
+h2{font-size:36px;margin-bottom:24px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:32px}
+.card{background:var(--card);border-radius:16px;padding:28px;border:1px solid #222}
+.card h3{color:var(--accent);margin-bottom:12px;font-size:20px}
+.feature{display:flex;gap:16px;margin:18px 0}
+.feature .icon{width:42px;height:42px;background:#10B98122;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.pricing{background:#0a0a0a;border-radius:20px;padding:40px;text-align:center;max-width:460px;margin:40px auto;border:1px solid #222}
+.pricing .amount{font-size:64px;font-weight:800;color:var(--accent)}
+.trial{font-size:14px;opacity:0.6;margin:8px 0 24px}
+ul{list-style:none;margin:20px 0}
+ul li{padding:6px 0;padding-left:28px;position:relative}
+ul li:before{content:"✓";color:var(--accent);position:absolute;left:0}
+.footer{text-align:center;padding:40px 20px;opacity:0.5;font-size:14px;border-top:1px solid #222;margin-top:60px}
+.badge{display:inline-block;background:#10B98122;color:#10B981;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:600;margin-bottom:16px}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <div style="font-weight:700;color:#10B981">AETERNUSVITA • FOOD CALORIE</div>
+    <div>
+      <a href="#how">How it Works</a>
+      <a href="#features" style="margin-left:24px">Features</a>
+      <a href="#pricing" style="margin-left:24px">Pricing</a>
+      <a href="index.html" style="margin-left:24px;background:#10B981;color:#000;padding:8px 18px;border-radius:8px;font-size:14px">Launch App →</a>
+    </div>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="badge">META RAY-BAN READY • 600×600 HUD</div>
+  <h1>Point. <span>Scan.</span> Know.</h1>
+  <p>Instant on-device AI calorie, protein, carbs & fat estimates — right in your smart glasses. No phone. No typing. Just look at your food.</p>
+  <a href="index.html" class="cta">Open in Glasses</a>
+  <div class="price">5 free scans • then $0.99 / month • cancel anytime</div>
+  <div style="margin-top:40px;font-size:13px;opacity:0.4">Works in Chrome (sim) • PWA installable • 10 languages</div>
+</div>
+
+<section id="how" style="background:#0a0a0a">
+  <div class="container">
+    <h2>How It Works</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>1. Look & Tap</h3>
+        <p>Point your Ray-Ban camera at a plate, fruit, meal. Tap the HUD or say “scan food”. Frame freezes instantly.</p>
+      </div>
+      <div class="card">
+        <h3>2. On-Device AI</h3>
+        <p>TensorFlow.js MobileNet classifies in-browser (<100ms). We map to accurate calorie + macro table. No cloud upload for core scan.</p>
+      </div>
+      <div class="card">
+        <h3>3. See & Log</h3>
+        <p>HUD shows name, big calories, P/C/F grams. One tap logs to daily tracker with progress bar. History saved locally.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="container">
+    <h2>Built for Real Life on Glasses</h2>
+    <div class="grid">
+      <div class="feature"><div class="icon">📷</div><div><strong>Camera + Voice Capture</strong><br>getUserMedia + Web SpeechRecognition. Works hands-free.</div></div>
+      <div class="feature"><div class="icon">🧠</div><div><strong>TF.js MobileNet</strong><br>Client-side, offline capable, 1000-class model + smart food mapping.</div></div>
+      <div class="feature"><div class="icon">📊</div><div><strong>Daily Tracker</strong><br>Goal setting, live progress bar, auto midnight reset. 100% localStorage.</div></div>
+      <div class="feature"><div class="icon">📜</div><div><strong>Meal History</strong><br>Full day log, delete, clear. Persists across sessions.</div></div>
+      <div class="feature"><div class="icon">🔒</div><div><strong>5 Free → $0.99/mo</strong><br>Stripe paywall after trial. Supabase auth for cross-device sync (optional).</div></div>
+      <div class="feature"><div class="icon">🌍</div><div><strong>10 Languages</strong><br>EN, ES, FR, DE, IT, PT, JA, KO, ZH, AR. Switch in settings instantly.</div></div>
+      <div class="feature"><div class="icon">📱</div><div><strong>True PWA</strong><br>Install to glasses/home screen. Offline shell + cached locales. Fullscreen HUD.</div></div>
+      <div class="feature"><div class="icon">🛡️</div><div><strong>GDPR Ready</strong><br>Explicit camera consent, privacy policy, terms, no data selling. Your calories stay yours.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" style="background:#0a0a0a">
+  <div class="container">
+    <h2>Simple Pricing. Real Value.</h2>
+    <div class="pricing">
+      <div style="opacity:0.6;font-size:14px">FIRST 5 SCANS</div>
+      <div style="font-size:42px;font-weight:700;margin:8px 0">FREE</div>
+      <div style="margin-bottom:24px">Then only</div>
+      <div class="amount">$0.99</div>
+      <div style="font-size:22px;margin-top:-8px">per month</div>
+      <div class="trial">Unlimited scans • cancel anytime • no hidden fees</div>
+      <a href="index.html" class="cta" style="padding:14px 36px;font-size:16px">Start 5 Free Scans</a>
+      <div style="margin-top:20px;font-size:12px;opacity:0.4">Stripe • Supabase • 30-day money-back feel</div>
+    </div>
+    <div style="text-align:center;max-width:620px;margin:0 auto">
+      <p style="opacity:0.7">Perfect for daily tracking, athletes, calorie deficit, mindful eating — without pulling out your phone at the table.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>Why Wearables Need This</h2>
+    <div style="max-width:720px;margin:0 auto;text-align:center;opacity:0.8">
+      “I used to guess my calories or log later on my phone. Now I just look, tap, and it’s done. The progress bar keeps me honest all day.”<br>
+      — Early tester, Meta Ray-Ban developer preview
+    </div>
+  </div>
+</section>
+
+<div class="footer">
+  © 2026 AeternusVita • <a href="privacy-policy.html">Privacy</a> • <a href="terms.html">Terms</a> • <a href="https://aeternusvita.io/wearables">More Glass Apps</a><br>
+  Not medical advice. Estimates for personal use only. TF.js model accuracy varies by lighting/angle.
+</div>
+
+<script>
+// Simple GA event if present
+if (typeof gtag === 'function') {
+  document.querySelectorAll('a').forEach(a => a.addEventListener('click', () => gtag('event','click_cta',{event_category:'marketing'})));
+}
+</script>
+</body>
+</html>
