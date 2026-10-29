@@ -54,3 +54,7 @@ Status: V3 — production ready (demo)
       agent pass; see HIGH/MEDIUM sections above.
 - [ ] Not attempted this round: actual on-device Ray-Ban Display testing (no hardware/dev access
       confirmed) — demo.html is the stand-in until that's available.
+
+
+## Onboarding-before-paywall flag (2026-10-29, vrxrglass wave 2)
+- [ ] index.html line 556: `init()` shows `loginScreen` to a new user before the camera. Sign-up must be the last step of first-run UX; let the camera/scan flow run first (guest mode), then offer sign-in. Out of scope for the docs pass, so recorded here per HUB-DASHBOARD/AGENTS.md.
