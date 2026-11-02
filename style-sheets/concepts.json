@@ -1,0 +1,47 @@
+{
+ "HERO": "a plate glyph: a circle with a fork and three macro segments around its rim",
+ "items": [
+  {
+   "id": "ui-plate",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "The plate glyph, estimate shown. Glanceable emerald-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous emerald line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, emerald #10B981, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Food Glance P0 build, ui set."
+  },
+  {
+   "id": "ui-macro-bars",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Three macro bars in four fill states. Glanceable emerald-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous emerald line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, emerald #10B981, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Food Glance P0 build, ui set."
+  },
+  {
+   "id": "ui-scan-bracket",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Scanning bracket around a bowl outline. Glanceable emerald-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous emerald line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, emerald #10B981, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Food Glance P0 build, ui set."
+  },
+  {
+   "id": "ui-day-total",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Daily total card with a ring. Glanceable emerald-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous emerald line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, emerald #10B981, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Food Glance P0 build, ui set."
+  },
+  {
+   "id": "store-lifestyle",
+   "group": "store",
+   "w": 768,
+   "h": 1344,
+   "prompt": "Person at a sunny lunch table wearing glasses, salad in front. Glanceable emerald-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous emerald line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #0F172A, text #FFFFFF, emerald #10B981, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 768×1344. For the Food Glance P0 build, store set."
+  },
+  {
+   "id": "ui-retake",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Retake and unsure glyphs. Glanceable emerald-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous emerald line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, emerald #10B981, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Food Glance P0 build, ui set."
+  }
+ ]
+}
