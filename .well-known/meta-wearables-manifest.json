@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Food Calorie",
+  "description": "Point Meta Ray-Ban at food. Instant on-device AI calories + macros (protein/carbs/fat). Daily tracker, 5 free scans, $0.99/mo. 10 languages. PWA.",
+  "appearance": {
+    "theme_color": "#10B981",
+    "icon": {
+      "src": "icon-192.png",
+      "type": "monochrome"
+    }
+  }
+}
